@@ -13,7 +13,6 @@ const sidebarList = document.querySelector('#sidebar div')
 const macroListItemTemplate = document.getElementById('macro-li-template');
 const deleteMacroBtn = document.getElementById('delete-macro-button');
 let stopwatchArray = [];
-let checkedObj = {};
 let keybindObj = {};
 let numStopwatches = 0;
 let numIds = 1;
@@ -38,24 +37,27 @@ clearAll.addEventListener('click', () => stopwatchArray.forEach(sw => {
 	}
 }));
 addMacroBtn.addEventListener('click', e => {
-	if (addMacroDiv.classList.toggle('active')) {
+	const mainDiv = document.querySelector('.main');
+	if (mainDiv.classList.toggle('macro-mode')) {
+		addMacroBtn.textContent = 'Save Macro';
+		addMacroDiv.classList.add('active');
 		clearAll.disabled = 'true';
 		removeAll.disabled = 'true';
 		addStopwatchBtn.disabled = 'true';
 	} else {
+		addMacroBtn.textContent = 'Add a Macro';
+		addMacroDiv.classList.remove('active');
 		clearAll.disabled = '';
 		removeAll.disabled = '';
 		addStopwatchBtn.disabled = '';
 		addMacroKeybind();
-		checkedObj = {};
 		addMacroInput.value = '';
+		stopwatchArray.forEach(sw => {
+			if (sw.stopwatch) {
+				sw.stopwatch.querySelector('.macro-cb').checked = false;
+			}
+		});
 	}
-	stopwatchArray.forEach(sw => {
-		if (sw.stopwatch) {	
-			let delButton = sw.stopwatch.querySelector('.remove');
-			toggleMacroMode(delButton);
-		}
-	});
 });
 deleteMacroBtn.addEventListener('click', e => {
 	let listOfMacros = Array.from(sidebarList.querySelectorAll('.macro-list-item'));
@@ -205,31 +207,6 @@ function removeStopwatchUsingEvent(e) {
 	removeStopwatch(getParentStopwatch(e.target));
 }
 
-function toggleCheckForMacro(e) {
-	let id = getParentStopwatch(e.target).id;
-	let val = checkedObj[id];
-	if (val) {
-		delete checkedObj[id];
-		e.target.style.color = '';
-	} else {
-		checkedObj[id] = true;
-		e.target.style.color = 'black';
-	}
-}
-
-function toggleMacroMode(button) {
-	if (button.classList.toggle('check')) { // returns true if 'check' is added to classList
-		button.removeEventListener('click', removeStopwatchUsingEvent);
-		button.addEventListener('click', toggleCheckForMacro);
-		button.textContent = '\u2714';
-	} else {
-		button.removeEventListener('click', toggleCheckForMacro);
-		button.addEventListener('click', removeStopwatchUsingEvent);
-		button.textContent = '\u2715';
-		button.style.color = '';
-	}
-}
-
 function clickTimeButtonEvent(e) {
 	e.target.classList.toggle('going');
 	let stopwatchObj = stopwatchArray.find(sw => e.target === sw.timeButton);
@@ -264,23 +241,33 @@ function saveOldKeybind(e) {
 
 function keybindChangeEvent(e) {
 	if (e.target.value !== '') {
-		if (!checkKeybindAvailable(e.target.value)) return;
-		keybindObj[e.target.value] = [stopwatchArray.find(sw => getParentStopwatch(e.target).id === sw.id)];
+		checkKeybindAvailable(e.target.value).then(isAvailable => {
+			if (isAvailable) {
+				keybindObj[e.target.value] = [stopwatchArray.find(sw => getParentStopwatch(e.target).id === sw.id)];
+			} else {
+				e.target.value = e.target.oldValue;
+			}
+		});
 	} else {
-		removeKeybind(e.target.oldValue)
+		removeKeybind(e.target.oldValue);
 	}
 }
 
 function checkKeybindAvailable(kb) {
-	let swArray = keybindObj[kb];
-	if (swArray && swArray.length > 0) {
-		if (confirm('The stopwatch(es) ' + swArray.map(sw => sw.name).join(', ') + ' already has this keybind. Replace?')) {
-			removeKeybind(kb);
+	return new Promise(async (resolve) => {
+		let swArray = keybindObj[kb];
+		if (swArray && swArray.length > 0) {
+			const userConfirmed = await showNotification('The stopwatch(es) ' + swArray.map(sw => sw.name).join(', ') + ' already has this keybind. Replace?', true);
+			if (userConfirmed) {
+				removeKeybind(kb);
+				resolve(true);
+			} else {
+				resolve(false);
+			}
 		} else {
-			return false;
+			resolve(true);
 		}
-	}
-	return true;
+	});
 }
 
 function removeKeybind(key) {
@@ -307,26 +294,82 @@ function nameChangeEvent(e) {
 }
 
 function addMacroKeybind() {
-	if (Object.keys(checkedObj).length > 1 && addMacroInput.value.length > 0) {
-		if (!checkKeybindAvailable(addMacroInput.value)) return;
-		let listItem = macroListItemTemplate.cloneNode(true);
-		let checkbox = listItem.querySelector('input');
-		let label = listItem.querySelector('label');
-		let identifier = 'keybind-' + addMacroInput.value;
-		let str = '';
-		keybindObj[addMacroInput.value] = [];
-		for (let key in checkedObj) {
-			let sw = stopwatchArray.find(sw => key === sw.id);
-			str += sw.name + ', ';
-			keybindObj[addMacroInput.value].push(sw);
+	let checkedStopwatches = [];
+	stopwatchArray.forEach(sw => {
+		if (sw.stopwatch && sw.stopwatch.querySelector('.macro-cb').checked) {
+			checkedStopwatches.push(sw);
 		}
-		label.textContent = addMacroInput.value + ': ' + str.slice(0, -2);
-		label.htmlFor = 'cb-' + identifier;
-		checkbox.value = addMacroInput.value;
-		checkbox.id = 'cb-' + identifier;
-		listItem.id = identifier;
-		sidebarList.appendChild(listItem);
-	} else if (Object.keys(checkedObj).length == 1) {
-		alert("Only 1 stopwatch checked - use an individual keybind instead");
+	});
+
+	if (checkedStopwatches.length > 1 && addMacroInput.value.length > 0) {
+		checkKeybindAvailable(addMacroInput.value).then(isAvailable => {
+			if (!isAvailable) return;
+
+			let listItem = macroListItemTemplate.cloneNode(true);
+			let checkbox = listItem.querySelector('input');
+			let label = listItem.querySelector('label');
+			let identifier = 'keybind-' + addMacroInput.value;
+			let str = '';
+			keybindObj[addMacroInput.value] = [];
+			for (let sw of checkedStopwatches) {
+				str += sw.name + ', ';
+				keybindObj[addMacroInput.value].push(sw);
+			}
+			label.textContent = addMacroInput.value + ': ' + str.slice(0, -2);
+			label.htmlFor = 'cb-' + identifier;
+			checkbox.value = addMacroInput.value;
+			checkbox.id = 'cb-' + identifier;
+			listItem.id = identifier;
+			sidebarList.appendChild(listItem);
+		});
+	} else if (checkedStopwatches.length === 1) {
+		showNotification("Only 1 stopwatch checked - use an individual keybind instead");
 	}
+}
+
+function showNotification(message, isConfirm = false) {
+	return new Promise((resolve) => {
+		const container = document.getElementById('notification-container');
+		const notification = document.createElement('div');
+		notification.className = 'notification';
+		notification.textContent = message;
+
+		if (isConfirm) {
+			const buttonsDiv = document.createElement('div');
+			buttonsDiv.className = 'buttons';
+
+			const okButton = document.createElement('button');
+			okButton.textContent = 'Replace';
+			okButton.onclick = () => {
+				closeNotification(notification);
+				resolve(true);
+			};
+
+			const cancelButton = document.createElement('button');
+			cancelButton.textContent = 'Cancel';
+			cancelButton.className = 'cancel';
+			cancelButton.onclick = () => {
+				closeNotification(notification);
+				resolve(false);
+			};
+
+			buttonsDiv.appendChild(okButton);
+			buttonsDiv.appendChild(cancelButton);
+			notification.appendChild(buttonsDiv);
+		} else {
+			setTimeout(() => closeNotification(notification), 3000);
+		}
+
+		container.appendChild(notification);
+		setTimeout(() => notification.classList.add('show'), 10);
+
+		function closeNotification(notification) {
+			notification.classList.remove('show');
+			notification.addEventListener('transitionend', () => {
+				if (notification.parentNode) {
+					notification.parentNode.removeChild(notification);
+				}
+			});
+		}
+	});
 }
