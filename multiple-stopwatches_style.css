@@ -1,28 +1,58 @@
 body {
-	background-color: white;
-	font-family: system-ui;
+	background-color: #f0f0f0;
+	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+	color: #333;
+	margin: 0;
 }
 
 #toolbar {
 	width: 100%;
-	background-color: lightsteelblue;
+	background-color: #4a90e2;
 	position: fixed;
+	padding: 5px 0;
+	box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+	z-index: 1000;
 }
 
 #toolbar button {
-	height: 30px;
+	height: 35px;
 	width: 150px;
 	font-size: 1em;
-	margin: 10px;
+	margin: 5px 10px;
+	border: none;
+	background-color: #fff;
+	color: #4a90e2;
+	border-radius: 5px;
+	cursor: pointer;
+	font-weight: bold;
+	transition: background-color 0.2s, color 0.2s;
+}
+
+#toolbar button:hover {
+	background-color: #357abd;
+	color: #fff;
+}
+
+#toolbar button:disabled {
+	background-color: #ccc;
+	color: #666;
+	cursor: not-allowed;
 }
 
 .inline-block {
 	display: inline-block;
+	vertical-align: middle;
 }
 
 #add-macro-input {
 	visibility: hidden;
-	width: 25px;
+	width: 30px;
+	height: 30px;
+	font-size: 1.2em;
+	text-align: center;
+	border-radius: 5px;
+	border: 1px solid #ccc;
+	margin-left: 5px;
 }
 
 .active #add-macro-input {
@@ -31,12 +61,18 @@ body {
 
 #sidebar {
 	float: right;
-	margin: 10px 30px;
-	width: 260px;
+	margin: 20px;
+	padding: 20px;
+	width: 280px;
+	background-color: #fff;
+	border-radius: 8px;
+	box-shadow: 0 2px 5px rgba(0,0,0,0.1);
 }
 
 h1 {
 	font-size: 1.5em;
+	margin-bottom: 15px;
+	color: #4a90e2;
 }
 
 #sidebar input[type="checkbox"] {
@@ -48,12 +84,20 @@ h1 {
 }
 
 #sidebar div {
-	list-style-type: disc;
 	margin: 10px 0;
 }
 
 .main {
-	padding-top: 50px;
+	padding-top: 60px;
+	display: flex;
+}
+
+#all-stopwatches {
+	flex-grow: 1;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	padding: 20px;
 }
 
 #template, #macro-li-template {
@@ -62,26 +106,38 @@ h1 {
 
 .stopwatch-divider {
 	display: inline-block;
-	width: 212px;
-	height: 200px;
-	padding: 10px 10px 10px 0;
+	width: 240px;
+	height: 240px;
+	padding: 10px;
+	margin: 15px;
 	vertical-align: top;
+	background-color: #fff;
+	border-radius: 8px;
+	box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+	transition: box-shadow 0.3s, transform 0.3s;
+}
+
+.stopwatch-divider:hover {
+	box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+	transform: translateY(-5px);
 }
 
 .stopwatch {
-	background-color: cornsilk;
+	background-color: transparent;
 	display: inline-block;
-	width: 200px;
-	height: 200px;
-	margin-left: 10px;
-	font-family: system-ui;
+	width: 100%;
+	height: 100%;
+	margin-left: 0;
+	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+	position: relative;
 }
 
 .divider {
 	display: inline-block;
-	background-color: gray;
-	height: 200px;
-	width: 2px;
+	background-color: #4a90e2;
+	height: 100%;
+	width: 4px;
+	border-radius: 2px;
 	vertical-align: top;
 	visibility: hidden;
 	float: left;
@@ -95,34 +151,40 @@ h1 {
 #final-stopwatch {
 	box-sizing: border-box;
 	opacity: .5;
-	border: 1px solid black;
+	border: 2px dashed #ccc;
 	position: relative;
 }
 
 #final-stopwatch div {
 	position: absolute;
 	top: 50%;
-	left: 51%;
+	left: 50%;
 	width: 190px;
 	transform: translate(-50%, -50%);
+	text-align: center;
 	font-size: 1em;
+	color: #888;
 }
 
 .name {
 	box-sizing: border-box;
 	outline: none;
-	background-color: white;
-	font-size: 1.5em;
-	width: 160px;
-	height: 30px;
+	background-color: transparent;
+	font-size: 1.4em;
+	width: calc(100% - 45px);
+	height: 35px;
 	text-align: center;
 	padding: 0;
-	border: 1px solid #d0d0d0;
+	border: none;
+	border-bottom: 2px solid #eee;
+	color: #333;
+	font-weight: 600;
+	margin-bottom: 10px;
 }
 
 .remove {
 	outline: none;
-	background-color: #ff3c3c;
+	background-color: #ff6b6b;
 	color: white;
 	font-size: 1em;
 	width: 30px;
@@ -131,62 +193,159 @@ h1 {
 	padding: 0;
 	border: none;
 	float: right;
+	border-radius: 50%;
+	cursor: pointer;
+	transition: background-color 0.2s;
 }
 
-.remove:active {
-	background-color: #ff8484;
+.remove:hover {
+	background-color: #ff4d4d;
 }
 
-.remove.check {
-	border: 2px solid black;
-	background-color: white;
+.macro-cb {
+	visibility: hidden;
+	position: absolute;
+	top: 5px;
+	right: 40px;
+	width: 20px;
+	height: 20px;
+}
+
+.main.macro-mode .macro-cb {
+	visibility: visible;
 }
 
 .time button, .time button:active{
 	outline: none;
 	display: block;
-	background-color: #ffb2b2;
-	margin: 10px auto;
-	width: 200px;
-	height: 125px;
-	border: 3px solid black;
-	color: black;
-	font-size: 2.5em;
-	font-family: "Courier New";
+	background-color: #e9ecef;
+	margin: 15px auto;
+	width: 100%;
+	height: 130px;
+	border: none;
+	color: #333;
+	font-size: 2.8em;
+	font-family: "Courier New", monospace;
+	border-radius: 8px;
+	cursor: pointer;
+	transition: background-color 0.2s, color 0.2s;
 }
 
 .time button.going {
-	background-color: #88e888;
+	background-color: #28a745;
+	color: #fff;
+	font-weight: bold;
 }
 
 .clear {
 	float: left;
-	margin: 0 10px;
+	margin: 5px 0 0 10px;
+	background-color: #ffc107;
+	color: #333;
+	border-radius: 5px;
+	padding: 8px 12px;
+	border: none;
+	cursor: pointer;
+	font-weight: bold;
+	transition: background-color 0.2s;
 }
 
-button {	
+.clear:hover {
+    background-color: #e0a800;
+}
+
+button {
 	-webkit-appearance: none;
 	outline: none;
 	background-color: white;
 }
 
 button:active {
-	background-color: lightgray;
+	transform: translateY(1px);
 }
 
 .keybind {
-	width: 100px;
+	width: 120px;
 	display: block;
 	float: right;
-	margin: 0 10px;
+	margin: 5px 10px 0 0;
 }
 
 .keybind span {
 	float: left;
+	line-height: 25px;
 }
 
 .keybind input {
 	float: right;
 	width: 25px;
-	border: 1px solid #d0d0d0;
+	height: 25px;
+	border: 1px solid #ccc;
+	border-radius: 5px;
+	text-align: center;
+	font-size: 1.1em;
+}
+
+#delete-macro-button {
+	background-color: #dc3545;
+	color: white;
+	border: none;
+	padding: 10px 15px;
+	border-radius: 5px;
+	cursor: pointer;
+	width: 100%;
+	margin-top: 10px;
+	font-weight: bold;
+	transition: background-color 0.2s;
+}
+
+#delete-macro-button:hover {
+	background-color: #c82333;
+}
+
+#notification-container {
+	position: fixed;
+	bottom: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 2000;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.notification {
+	background-color: #333;
+	color: #fff;
+	padding: 15px 25px;
+	border-radius: 8px;
+	margin-top: 10px;
+	box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+	opacity: 0;
+	transition: opacity 0.5s, transform 0.5s;
+	transform: translateY(20px);
+}
+
+.notification.show {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.notification .buttons {
+	margin-top: 10px;
+}
+
+.notification button {
+	background-color: #4a90e2;
+	color: #fff;
+	border: none;
+	padding: 8px 15px;
+	border-radius: 5px;
+	cursor: pointer;
+	margin: 0 5px;
+}
+
+.notification button.cancel {
+	background-color: #ccc;
+	color: #333;
 }
